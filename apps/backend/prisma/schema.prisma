@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum PartnershipType {
+  MARRIAGE
+  PARTNERSHIP
+}
+
+enum ParentChildRelationshipType {
+  BIOLOGICAL
+  ADOPTIVE
+  STEP
+  FOSTER
+  OTHER
+}
+
+model Person {
+  id            String                     @id @default(cuid())
+  firstName     String
+  lastName      String
+  birthDate     DateTime?                  @db.Date
+  deathDate     DateTime?                  @db.Date
+  notes         String?
+  createdAt     DateTime                   @default(now())
+  updatedAt     DateTime                   @updatedAt
+  partnershipsA Partnership[]              @relation("PartnershipPartnerA")
+  partnershipsB Partnership[]              @relation("PartnershipPartnerB")
+  asParent      ParentChildRelationship[]  @relation("Parent")
+  asChild       ParentChildRelationship[]  @relation("Child")
+}
+
+model Partnership {
+  id           String          @id @default(cuid())
+  partnerAId   String
+  partnerBId   String
+  type         PartnershipType
+  startDate    DateTime?       @db.Date
+  endDate      DateTime?       @db.Date
+  partnerA     Person          @relation("PartnershipPartnerA", fields: [partnerAId], references: [id], onDelete: Cascade)
+  partnerB     Person          @relation("PartnershipPartnerB", fields: [partnerBId], references: [id], onDelete: Cascade)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  @@index([partnerAId])
+  @@index([partnerBId])
+}
+
+model ParentChildRelationship {
+  id       String                       @id @default(cuid())
+  parentId String
+  childId  String
+  type     ParentChildRelationshipType  @default(BIOLOGICAL)
+  parent   Person                       @relation("Parent", fields: [parentId], references: [id], onDelete: Cascade)
+  child    Person                       @relation("Child", fields: [childId], references: [id], onDelete: Cascade)
+  createdAt DateTime                    @default(now())
+
+  @@unique([parentId, childId])
+  @@index([childId])
+}
